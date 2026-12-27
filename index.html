@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Chaser</title>
+<meta name="claude:search" content="A product demo of The Chaser, a follow-up tracker for garment exporters. It shows running styles by stage, buyer mail waiting for a reply, and tasks on a sheet with their reminders and escalations. Visitors run the next check, approve a reply draft, create, close or remind on a task, settle conflicts between the order sheet and mail, and add a missing style. Plain, light layout with slim rows that open on click. Also: order tracker, buyer mail tracker, task chaser. All data is made up.">
+<meta name="description" content="Buyer mail, styles and tasks in one place, chased until they're done. Demo with sample data.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f5f6f8,#12151c);--card:light-dark(#fff,#1a1f29);--ink:light-dark(#1b2130,#e7eaf0);--soft:light-dark(#5d6678,#98a1b3);--line:light-dark(#dfe3ea,#2b3240);
+  --blue:light-dark(#2f4b7c,#8fb0e8);--blue2:light-dark(#e6ecf6,#223149);--us:light-dark(#965600,#f0a640);--us2:light-dark(#fdf1df,#3a2a12);
+  --them:light-dark(#56607a,#a7b0c4);--them2:light-dark(#eceff5,#262c38);--late:light-dark(#b3261e,#f2877f);--late2:light-dark(#fbe7e5,#3d1c1a);--done:light-dark(#2a7448,#6cc995);--done2:light-dark(#e3f2e9,#17321f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Archivo,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{max-width:1080px;margin:0 auto;padding:36px 16px 48px}
+h1{font-size:30px;line-height:1.1;letter-spacing:-.015em;margin:0}p{margin:0}
+.soft{color:var(--soft)}
+header{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between}
+header p{margin-top:6px}header .soft{font-size:14px}
+.run{text-align:end}.run p{margin-top:0}.run p+p{margin-top:6px}
+#owner[hidden]{display:none}#scope{margin:0;font-size:13px}select{field-sizing:content;font:inherit;font-weight:600;color:var(--ink);background:none;border:0;padding:4px 2px;min-height:32px;cursor:pointer;max-width:100%}option{background:var(--card)}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:40px;padding:7px 15px;border:1px solid var(--line);background:var(--card);border-radius:7px;cursor:pointer;font-size:14px;font-weight:500}
+button:hover{border-color:var(--soft)}
+button.go{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#12151c)}
+button.link{border:0;background:none;padding:0;min-height:32px;color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+nav{display:flex;gap:26px;border-bottom:1px solid var(--line);margin:26px 0 20px;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;padding:10px 0;color:var(--soft);text-decoration:none;font-weight:600;border-bottom:2px solid transparent}
+nav a[aria-current]{color:var(--ink);border-color:var(--blue)}nav span{font-weight:500;color:var(--soft);margin-inline-start:5px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border-radius:99px;padding:5px 14px;min-height:36px}
+[aria-pressed=true]{border-color:var(--blue);color:var(--blue);background:var(--blue2)}
+#q{width:200px;min-height:36px;padding:5px 13px;font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:99px}
+.lead{margin-bottom:14px}
+.conf{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:14px 16px}
+.conf h3{margin:0;font-size:16px;font-weight:600}.conf .top{display:flex;flex-wrap:wrap;gap:2px 16px;justify-content:space-between;align-items:baseline}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.vs div{background:var(--bg);border-radius:7px;padding:10px 12px}.vs .m{background:var(--blue2)}
+.vs b{display:block;font-weight:600;margin:1px 0 2px}.vs .soft{font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;margin-bottom:16px}
+.tiles button{text-align:start;padding:10px;font-weight:400;font-size:13px;line-height:1.3;color:var(--soft)}
+.tiles b{display:block;font-size:23px;line-height:1.2;color:var(--ink)}
+.tiles button[aria-pressed=true],.tiles [aria-pressed=true] b{color:var(--blue)}
+.tiles .late b{color:var(--late)}
+#funnel{--n:10;gap:6px}#mstats{gap:6px}.tiles button{display:flex;flex-direction:column;justify-content:flex-start}#funnel button{padding:10px 8px;display:flex;flex-direction:column;justify-content:flex-start}
+@media(max-width:1040px){#funnel{--n:5}}
+.list{display:grid;gap:8px}
+details{background:var(--card);border:1px solid var(--line);border-radius:9px;scroll-margin-top:16px}
+summary{list-style:none;cursor:pointer;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 18px;align-items:center;border-radius:9px}
+summary::-webkit-details-marker{display:none}
+summary:hover b{color:var(--blue)}
+summary b{font-weight:600;font-size:16px}
+summary .sub{color:var(--soft);font-size:14px;grid-column:1}
+summary .end{grid-row:1/3;grid-column:2;text-align:end;display:grid;gap:4px;justify-items:end;font-size:14px;color:var(--soft)}
+.pill{font-size:13px;font-weight:600;line-height:1.35;padding:3px 10px;border-radius:99px;white-space:nowrap;background:var(--them2);color:var(--them)}
+.pill.us{background:var(--us2);color:var(--us)}.pill.late{background:var(--late2);color:var(--late)}.pill.done{background:var(--done2);color:var(--done)}
+.pills{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
+.field{width:auto;min-height:40px;padding:6px 10px;font-size:15px;font-weight:500;background:var(--card);border:1px solid var(--line);border-radius:7px}
+#tstats{gap:6px}#tview button{border-radius:7px;min-height:40px}.new{border-radius:7px!important;min-height:40px!important}
+.ev{list-style:none;margin:0;padding:0;font-size:14px}.ev li{display:grid;grid-template-columns:132px minmax(0,1fr);gap:4px 12px;padding:6px 0;border-top:1px solid var(--line)}.ev time{color:var(--soft)}
+.out{color:var(--blue);font-weight:600;display:inline-block;padding:2px 0 10px}.sheet{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:4px}table{border-collapse:collapse;font-size:14px;width:100%;min-width:980px}th,td{border:1px solid var(--line);padding:7px 9px;text-align:start;vertical-align:top}th{background:var(--done2);font-weight:600;white-space:nowrap}td:first-child{color:var(--soft)}.red{color:var(--late);font-weight:600}
+dialog form{display:grid;gap:13px}dialog form label{font-weight:600;font-size:14px}dialog form input,dialog form .field{display:block;width:100%;margin-top:5px;min-height:44px;padding:8px 11px;font-size:16px;font-weight:400;background:var(--bg);border:1px solid var(--line);border-radius:7px}
+.steps{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:9px}
+.steps i{height:5px;border-radius:3px;background:var(--line)}.steps .p{background:var(--done)}.steps .c{background:var(--blue)}
+.in{padding:2px 16px 16px;display:grid;gap:10px}.in p{max-width:76ch}
+.act{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:2px}
+textarea{display:block;width:100%;min-height:150px;field-sizing:content;max-height:60vh;margin-top:5px;color:var(--ink);font-size:16px;line-height:1.5;padding:11px 13px;background:var(--bg);border:1px solid var(--line);border-radius:7px;resize:vertical}
+.plain{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+.plain b{font-size:16px;font-weight:600}
+.empty{padding:32px;text-align:center;color:var(--soft);border:1px dashed var(--line);border-radius:9px}
+footer{margin-top:28px;color:var(--soft);font-size:13px;display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center}footer button.link{font-size:13px}
+dialog{border:1px solid var(--line);border-radius:12px;padding:22px;width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 40px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0a0e1673}dialog h2{font-size:19px;margin:0 0 12px}dialog ul{margin:0 0 18px;padding:0;list-style:none}dialog li{padding:9px 0;border-top:1px solid var(--line)}dialog .act{margin-top:14px}
+#toast{position:fixed;inset-inline:16px;bottom:18px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);padding:6px 16px;min-height:42px;border-radius:8px;display:flex;gap:14px;align-items:center;font-size:14px}#toast button{color:inherit}
+@media(max-width:640px){.wrap{padding-top:24px}.run{text-align:start}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles button,#funnel button{align-items:center;justify-content:space-between;gap:8px;flex-direction:row-reverse;min-height:44px;padding:6px 12px}.tiles b,#funnel b{font-size:18px}#mstats button:first-child{grid-column:1/-1}.pills{justify-content:flex-start}#q{width:100%}.ev li{grid-template-columns:minmax(0,1fr)}.ev time{font-size:13px}.bar .field{width:100%}nav{gap:20px}summary{grid-template-columns:minmax(0,1fr)}summary .end{grid-row:auto;grid-column:1;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:7px}.steps{margin-top:8px}.vs{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>The Chaser</h1><p class="soft">Buyer mail, styles and tasks in one place, chased until they’re done.</p></div>
+    <div class="run"><p class="soft"><label for="me">Viewing as</label> <select id="me"></select></p><p class="soft" id="scope"></p><p><button class="go" id="run" data-a="run"></button></p><p class="soft" id="last"></p></div>
+  </header>
+  <nav id="nav" aria-label="Views"></nav>
+  <main>
+    <section id="v-styles"><div class="tiles" id="funnel" role="group" aria-label="Styles by stage"></div><div id="p-all"><div class="bar"><div class="chips" id="buyers"></div><input id="q" type="search" placeholder="Find a style" aria-label="Find a style"></div><div class="list" id="l-styles"></div></div><div id="p-conflicts" hidden><p class="soft lead">The order sheet says one thing and the latest mail says another. Pick the right one.</p><div class="list" id="l-conflicts"></div></div><div id="p-new" hidden><p class="soft lead">Styles found in buyer mail but missing from the order sheet.</p><div class="list" id="l-new"></div></div></section>
+    <section id="v-mail" hidden><div class="tiles" id="mstats" style="--n:7"></div><div class="list" id="l-mail"></div></section>
+    <section id="v-tasks" hidden><div class="tiles" id="tstats" style="--n:6"></div><div class="bar"><select id="owner" class="field" aria-label="Whose tasks"></select><div class="chips"><span class="chips" id="tview"></span><button class="new" data-a="newtask">New task</button></div></div><div class="list" id="l-tasks"></div></section>
+  </main>
+  <footer><span>Demo with sample data. Everything in it is made up, and nothing is sent.</span><button class="link" data-a="reset">Start again</button></footer>
+</div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+/* Sample workspace. Every buyer, order, person, mail, quantity and amount is made up.
+   Times are hours from the opening moment (11:30 am on the day it is opened), so the sample never goes stale. */
+const PEOPLE = {Dev:'Owner', Samir:'General Manager', Meera:'Merchandiser', Arjun:'Merchandiser', Kabir:'Production Head', Ishaan:'Sourcing', Nisha:'Accounts', Tara:'ERP'};
+const CONTACTS = {Lucia:'Buyer', Carla:'Designer', Marta:'Buyer', Pablo:'Accounts', Sara:'Buyer', Aylin:'Buyer'};
+const STAGES = ['Development','Fit sample','PP sample','Production','Top sample','Shipment sample','Shipped'];
+const LEAD = [60,45,32,18,8,4,0]; /* days still needed from each stage */
+
+const THREADS = [
+ {id:'m1',b:'Buyer 1',p:'Lucia',s:'Air shipment, invoice A-52',st:['STYLE-1','STYLE-2','STYLE-10'],g:'Shipping',ball:'us',who:'Nisha',at:-20,
+  sm:'The goods are packed. Buyer 1 has switched them from sea to air and named a forwarder, but the letter of credit only allows shipment up to today.',nx:'Ask Buyer 1 to extend the LC shipment date, and agree in writing who pays the extra freight.',
+  d:'Dear Lucia,\n\nThank you for confirming air shipment for invoice A-52.\n\nThe LC allows shipment only up to today. Please arrange an amendment to the latest shipment date, and confirm that the freight difference is on your account, so we can book the space.\n\nBest regards,\nNisha'},
+ {id:'m2',b:'Buyer 1',p:'Carla',s:'Summer development photos',st:[],g:'Development',ball:'us',who:'Dev',at:-44,
+  sm:'Carla has asked three times for photos of our own styles that are close to her development file. She needs them to plan the next orders.',nx:'Send photos of similar styles, or tell her plainly that we can’t.',
+  d:'Dear Carla,\n\nApologies for the delay. Photos of our closest styles to your development file are attached, numbered to match your pages.\n\nPlease mark the ones you like and we will send samples and prices.\n\nBest regards,\nDev'},
+ {id:'m3',b:'Buyer 1',p:'Lucia',s:'Button options for STYLE-11',st:['STYLE-11'],g:'Trims',ball:'us',who:'Meera',at:-49,
+  sm:'Lucia wants 4-hole sewing button options for the repeat shirt before she approves trims.',nx:'Send three button options with photos.',
+  d:'Dear Lucia,\n\nPlease find three 4-hole button options for STYLE-11 attached. Option B is the closest to the original sample and is in stock.\n\nPlease confirm your choice.\n\nBest regards,\nMeera'},
+ {id:'m4',b:'Buyer 1',p:'Lucia',s:'Repeat order prices',st:['STYLE-33','STYLE-34','STYLE-35'],g:'Pricing',ball:'buyer',who:'Dev',at:-92,chase:-2,
+  sm:'We sent our final offer for 11 repeat styles with two payment options. Lucia said she would check and come back.',nx:'Wait for Buyer 1’s decision, and chase if there’s no answer.',
+  d:'Dear Lucia,\n\nA quick follow-up on our repeat order offer. Fabric needs to be booked this week to hold the dates.\n\nCould you share your decision, even if only for the first few styles?\n\nBest regards,\nDev'},
+ {id:'m5',b:'Buyer 1',p:'Lucia',s:'Inspection reports, 4 styles',st:['STYLE-1','STYLE-2','STYLE-3','STYLE-6'],g:'Inspection',ball:'us',who:'Kabir',at:-70,
+  sm:'Four styles failed final inspection on measurements. Workmanship passed. The lab had no tolerance chart, so it judged every measurement at zero tolerance.',nx:'Send the lab Buyer 1’s tolerance chart and ask for a corrected report.',
+  d:'Dear team,\n\nBuyer 1’s approved tolerance chart is attached. Please re-check the four reports against it and issue corrected results.\n\nBest regards,\nKabir'},
+ {id:'m6',b:'Buyer 1',p:'Lucia',s:'STYLE-2 top sample approved with comments',st:['STYLE-2'],g:'Approvals',ball:'us',who:'Meera',at:-98,
+  sm:'Approved, with four comments: keep the neckline flat, match both sides, no puckering, and shorten the sleeve by 1.2 cm.',nx:'Pass the four comments to production and confirm to Lucia.',
+  d:'Dear Lucia,\n\nThank you for the approval of STYLE-2. All four comments have been passed to production and will be followed in bulk.\n\nBest regards,\nMeera'},
+ {id:'m7',b:'Buyer 1',p:'Trim House',s:'Care label print run',st:['STYLE-5','STYLE-13'],g:'Trims',ball:'vendor',who:'Meera',at:-27,
+  sm:'Trim House sent its proforma for the extra warning labels. It hasn’t given a dispatch date.',nx:'Get a dispatch date from Trim House.',
+  d:'Hello,\n\nThe proforma for the warning labels is approved. Please confirm the dispatch date today.\n\nRegards,\nMeera'},
+ {id:'m8',b:'Buyer 1',p:'Lucia',s:'Special tags for the repeat orders',st:['STYLE-11','STYLE-12'],g:'Trims',ball:'buyer',who:'Meera',at:-51,chase:21,
+  sm:'The purchase orders carry no tag codes. Meera has asked twice whether special tags are needed.',nx:'Wait for Lucia’s answer.',
+  d:'Dear Lucia,\n\nCould you confirm whether STYLE-11 and STYLE-12 need special tags? The purchase orders show no code.\n\nBest regards,\nMeera'},
+ {id:'m9',b:'Buyer 2',p:'Pablo',s:'Payment for invoice A-57',st:[],g:'Payment',ball:'buyer',who:'Nisha',at:-122,chase:-26,
+  sm:'The sea shipment payment of US$71,450 was expected this week. The bank copy hasn’t come yet.',nx:'Ask for the bank copy. Dev to call if there’s nothing by tomorrow.',
+  d:'Dear Pablo,\n\nWe have not yet received the bank copy for invoice A-57 (US$71,450), for the sea shipment.\n\nCould you share it, or let us know the payment date?\n\nBest regards,\nNisha'},
+ {id:'m10',b:'Buyer 2',p:'Marta',s:'Grading sheets, 4 styles',st:['STYLE-20','STYLE-19','STYLE-15','STYLE-18'],g:'Approvals',ball:'buyer',who:'Arjun',at:-146,chase:-50,
+  sm:'Grading sheets for four styles went to Marta six days ago. Cutting can’t start until she approves.',nx:'Chase for approval. It holds up 1,280 pieces.',
+  d:'Dear Marta,\n\nMay we have your approval on the four grading sheets sent last week? Cutting is on hold for these styles and the ship date is at risk.\n\nBest regards,\nArjun'},
+ {id:'m11',b:'Buyer 2',p:'Marta',s:'New carton marking format',st:[],g:'Shipping',ball:'us',who:'Arjun',at:-75,
+  sm:'A new carton marking format is compulsory for all future orders. Buyer 2 wants every supplier to confirm in writing.',nx:'Confirm to Marta and give the format to packing.',
+  d:'Dear Marta,\n\nWe confirm receipt of the new carton marking format. Our packing team will use it for all orders from now on.\n\nBest regards,\nArjun'},
+ {id:'m12',b:'Buyer 2',p:'Print Mill',s:'STYLE-16 fabric came in too light',st:['STYLE-16','STYLE-17'],g:'Fabric',ball:'vendor',who:'Ishaan',at:-30,
+  sm:'The bulk fabric was returned because it was lighter than approved. Print Mill is replacing it but hasn’t given a dispatch number.',nx:'Get the dispatch number for the replacement fabric.',
+  d:'Hello,\n\nPlease share the dispatch number and arrival date for the STYLE-16 replacement fabric today. Cutting is waiting for it.\n\nRegards,\nIshaan'},
+ {id:'m13',b:'Buyer 2',p:'Marta',s:'Production status, summer order',st:['STYLE-14','STYLE-21','STYLE-22'],g:'Production',ball:'us',who:'Arjun',at:-21,
+  sm:'Marta needs a ready-to-ship date for every line of the summer order by the end of today.',nx:'Fill in the ready dates and send the sheet back.',
+  d:'Dear Marta,\n\nThe status sheet is attached with a ready-to-ship date for each line. Two styles waiting for fabric are marked, and we will update you on those tomorrow.\n\nBest regards,\nArjun'},
+ {id:'m14',b:'Buyer 3',p:'Sara',s:'Price tag artwork, nightwear',st:['STYLE-25','STYLE-26'],g:'Trims',ball:'us',who:'Arjun',at:-29,
+  sm:'Sara asked us to take two countries’ prices off the hang tag and send it again.',nx:'Send the corrected artwork.',
+  d:'Dear Sara,\n\nThe corrected price tag artwork is attached, with the two prices removed.\n\nBest regards,\nArjun'},
+ {id:'m15',b:'Buyer 3',p:'Sara',s:'Nightwear purchase order',st:['STYLE-25','STYLE-26','STYLE-27'],g:'Order',ball:'buyer',who:'Arjun',at:-40,chase:32,
+  sm:'Quantities and prices are agreed for ten nightwear styles. We’re waiting for the signed purchase order.',nx:'Wait for the purchase order.',
+  d:'Dear Sara,\n\nCould you share the signed purchase order for the ten nightwear styles, so that we can release the trims?\n\nBest regards,\nArjun'},
+ {id:'m16',b:'Buyer 1',p:'Lucia',s:'Weekly call slot',st:[],g:'General',ball:'us',who:'Dev',at:-28,
+  sm:'Lucia wants a fixed weekly video call and asked for a day and time that suits us.',nx:'Offer two slots.',
+  d:'Dear Lucia,\n\nA weekly call is a good idea. Would Thursday at 2 pm or Friday at 11 am, your time, suit you?\n\nBest regards,\nDev'},
+ {id:'m17',b:'Buyer 4',p:'Aylin',s:'Trial production prices',st:['STYLE-28','STYLE-29'],g:'Pricing',ball:'buyer',who:'Dev',at:-66,chase:6,
+  sm:'We quoted for a small trial run of kids’ styles. Aylin is comparing suppliers.',nx:'Wait for Aylin’s feedback on the prices.',
+  d:'Dear Aylin,\n\nHave you had a chance to look at our trial prices? I’m happy to adjust the fabric if that helps reach your target.\n\nBest regards,\nDev'},
+ {id:'m18',b:'Buyer 1',p:'Test lab',s:'STYLE-10 belt test',st:['STYLE-10'],g:'Testing',ball:'lab',who:'Meera',at:-24,
+  sm:'The belt report is missing one safety test. The lab has the sample and promised the result tomorrow.',nx:'Get the missing result and send it to Lucia.',
+  d:'Hello,\n\nPlease confirm the STYLE-10 belt result will be ready tomorrow as promised.\n\nRegards,\nMeera'},
+ {id:'m19',b:'Buyer 1',p:'Lucia',s:'STYLE-13 kids’ fit comments',st:['STYLE-13'],g:'Approvals',ball:'none',who:'Meera',at:-4,sm:'PP sample approved, with small comments on the collar.',nx:'Nothing pending.'},
+ {id:'m20',b:'Buyer 2',p:'Pablo',s:'Air invoice payment',st:[],g:'Payment',ball:'none',who:'Nisha',at:-26,sm:'Bank copy received and matched to the invoice.',nx:'Nothing pending.'},
+ {id:'m21',b:'Buyer 1',p:'Lucia',s:'Carton photos before shipment',st:['STYLE-6'],g:'Shipping',ball:'none',who:'Meera',at:-31,sm:'Carton photos with labels sent as promised.',nx:'Nothing pending.'}
+];
+
+const TASKS = [
+ {id:1,t:'Get the LC shipment date extended for invoice A-52',th:'m1',who:'Nisha',due:5,crit:1,src:'Mail',proof:'Amendment request in sent mail'},
+ {id:2,t:'Send Carla photos of similar styles',th:'m2',who:'Dev',due:-41,src:'Mail',proof:'Sent mail with photos attached'},
+ {id:3,t:'Send 4-hole button options for STYLE-11',th:'m3',who:'Meera',due:3,src:'Mail',proof:'Sent mail with photos attached'},
+ {id:4,t:'Send the tolerance chart to the lab',th:'m5',who:'Kabir',due:-22,src:'Mail',proof:'Sent mail with the chart attached'},
+ {id:5,t:'Pass STYLE-2 top comments to production',th:'m6',who:'Meera',due:-90,src:'Mail',proof:'Confirmation in sent mail',moved:1},
+ {id:6,t:'Get a dispatch date for the care labels',th:'m7',who:'Meera',due:24,src:'Mail',proof:'Date in Trim House’s reply',status:'blocked',on:'Trim House'},
+ {id:7,t:'Confirm the new carton format',th:'m11',who:'Arjun',due:-46,src:'Mail',proof:'Confirmation in sent mail'},
+ {id:8,t:'Get the replacement fabric dispatch number',th:'m12',who:'Ishaan',due:26,src:'Mail',proof:'Dispatch number in the mill’s reply',status:'blocked',on:'Print Mill'},
+ {id:9,t:'Send ready dates for the summer order',th:'m13',who:'Arjun',due:6,src:'Mail',proof:'Sent mail with the status sheet'},
+ {id:10,t:'Send corrected price tag artwork',th:'m14',who:'Arjun',due:-1,src:'Mail',proof:'Sent mail with artwork attached',status:'checking',stop:-0.3,note:'sent just now',pf:'Mail to Sara with artwork attached, sent today'},
+ {id:11,t:'Offer Lucia two weekly call slots',th:'m16',who:'Dev',due:24,src:'Mail',proof:'Reply in sent mail'},
+ {id:12,t:'Send the STYLE-10 belt result to Lucia',th:'m18',who:'Meera',due:22,src:'Mail',proof:'Sent mail with the report',status:'blocked',on:'Test lab'},
+ {id:13,t:'Raise a debit note for 9 pieces short from washing',who:'Kabir',due:27,src:'WhatsApp',proof:'Debit note number'},
+ {id:14,t:'Correct the STYLE-4 ship date in the order sheet',who:'Meera',due:4,src:'Order sheet',proof:'New date in the order sheet'},
+ {id:15,t:'Send carton photos for STYLE-6',th:'m21',who:'Meera',due:-30,src:'Mail',proof:'Sent mail with photos',status:'done',made:-50,closed:-31,pf:'Mail to Lucia with 4 photos'},
+ {id:16,t:'Match the air invoice payment',th:'m20',who:'Nisha',due:-24,src:'Mail',proof:'Bank copy',status:'done',made:-50,closed:-26,pf:'Bank copy matched to the invoice'},
+ {id:17,t:'Agree with Buyer 1 who pays the extra air freight',who:'Samir',due:28,src:'Mail',proof:'Written confirmation from Buyer 1'},
+ {id:18,t:'Approve the recovery plan for STYLE-16',who:'Samir',due:5,src:'Order sheet',proof:'Approved plan in sent mail'},
+ {id:19,t:'Enter the STYLE-16 fabric return in the ERP',who:'Tara',due:-4,src:'Order sheet',proof:'Return entry number'},
+ {id:20,t:'Create item codes for the nightwear order',who:'Tara',due:30,src:'Mail',proof:'Item codes in the ERP'},
+ {id:21,t:'Plan cutting for the 4 styles waiting for grading',who:'Kabir',due:29,src:'Order sheet',proof:'Cutting plan with dates'}
+];
+
+/* code, description, buyer, owner, pieces, days to delivery, stage, status, pending with, updates [days ago, text], extra */
+const STYLES = [
+ ['STYLE-1','Blouse, short sleeve','Buyer 1','Meera',635,3,5,'Waiting for corrected inspection report','Test lab',[[0,'Packed. Inspection report to be corrected.'],[3,'Failed on measurements, workmanship passed.']]],
+ ['STYLE-2','Shirt, short sleeve','Buyer 1','Meera',745,3,4,'Top sample sent, comments awaited','Buyer',[[5,'Top sample sent to buyer.']]],
+ ['STYLE-3','Blouse, long sleeve','Buyer 1','Meera',665,5,5,'Waiting for corrected inspection report','Test lab',[[1,'Packing completed. Inspection report to be corrected.']]],
+ ['STYLE-4','Blouse, frill hem','Buyer 1','Meera',1720,3,2,'Fabric for PP sample awaited','Print Mill',[[1,'PP sample to be sent once bulk fabric arrives.']]],
+ ['STYLE-5','Tunic','Buyer 1','Meera',480,6,5,'Top approved, care labels awaited','Trim House',[[0,'Top approved. Extra care labels ordered.']]],
+ ['STYLE-6','Skirt, lined','Buyer 1','Meera',615,3,5,'Waiting for corrected inspection report','Test lab',[[2,'Carton photos sent to buyer.']]],
+ ['STYLE-7','Skirt, printed','Buyer 1','Meera',825,-6,6,'Shipped','Nobody',[[6,'Shipped.']]],
+ ['STYLE-8','Dress, printed','Buyer 1','Meera',530,-6,6,'Shipped','Nobody',[[6,'Shipped.']]],
+ ['STYLE-9','Dress, belted','Buyer 1','Meera',705,24,1,'Second fit sent, comments awaited','Buyer',[[6,'Second fit sent.']]],
+ ['STYLE-10','Dress, lined','Buyer 1','Meera',690,9,5,'Shipment sample sent','Buyer',[[1,'Shipment sample sent.']]],
+ ['STYLE-11','Shirt, pearl buttons','Buyer 1','Meera',1650,64,1,'Button options to send','Us',[[2,'Fit sample sent. Buyer asked for button options.']]],
+ ['STYLE-12','Skirt, stone detail','Buyer 1','Meera',1390,64,1,'Fit comments awaited','Buyer',[[4,'Fit sample sent by courier.']]],
+ ['STYLE-13','Kids’ shirt','Buyer 1','Meera',1240,38,3,'In cutting','Us',[[0,'PP approved. Cutting started.']]],
+ ['STYLE-14','Shirt dress','Buyer 2','Arjun',340,20,3,'In stitching','Us',[[1,'70% stitched.']]],
+ ['STYLE-15','Maxi dress','Buyer 2','Arjun',310,30,2,'Grading approval awaited','Buyer',[[1,'Bulk fabric in house. Waiting for grading approval.']]],
+ ['STYLE-16','Dress, linen blend','Buyer 2','Arjun',355,14,2,'Bulk fabric returned, too light','Print Mill',[[1,'Replacement fabric promised by mill.']]],
+ ['STYLE-17','Dress, linen blend, sage','Buyer 2','Arjun',280,14,2,'Bulk fabric returned, too light','Print Mill',[[1,'Replacement fabric promised by mill.']]],
+ ['STYLE-18','Collared dress','Buyer 2','Arjun',330,34,2,'Grading approval awaited','Buyer',[[1,'Waiting for grading approval.']]],
+ ['STYLE-19','Blouse, printed','Buyer 2','Arjun',350,36,2,'Grading approval awaited','Buyer',[[1,'Waiting for grading approval.']]],
+ ['STYLE-20','Blouse, poly linen','Buyer 2','Arjun',290,33,2,'PP sample sent, approval awaited','Buyer',[[3,'PP sample sent.']]],
+ ['STYLE-21','Blouse, long sleeve','Buyer 2','Arjun',320,18,3,'In finishing','Us',[[1,'Finishing. Packing starts next week.']]],
+ ['STYLE-22','Trousers, half elastic','Buyer 2','Arjun',270,21,3,'In stitching','Us',[[1,'On machine.']]],
+ ['STYLE-23','Satin kaftan','Buyer 3','Arjun',380,-19,6,'Shipped','Nobody',[[19,'Shipped by air.']]],
+ ['STYLE-24','Satin kaftan, wine','Buyer 3','Arjun',260,-19,6,'Shipped','Nobody',[[19,'Shipped by air.']]],
+ ['STYLE-25','Nightdress, long sleeve','Buyer 3','Arjun',430,48,2,'PP sample to send','Us',[[1,'Bulk in house. PP sample in stitching.']]],
+ ['STYLE-26','Nightdress, piped','Buyer 3','Arjun',440,48,2,'PP sample to send','Us',[[1,'Bulk in house. PP sample in stitching.']]],
+ ['STYLE-27','Nightdress, short sleeve','Buyer 3','Arjun',460,50,2,'PP sample to send','Us',[[9,'Bulk in house.']]],
+ ['STYLE-28','Kids’ top, embroidered','Buyer 4','Dev',850,75,0,'Price with buyer','Buyer',[[3,'Trial price sent.']]],
+ ['STYLE-29','Kids’ shorts','Buyer 4','Dev',850,75,0,'Price with buyer','Buyer',[[3,'Trial price sent.']]]
+];
+
+/* Where the order sheet and the mail disagree. days: ship date in days from today. ago: when each side was last updated */
+const CONFLICTS = [
+ {code:'STYLE-4',f:'Ship date',sheet:{days:3,ago:1},mail:{days:56,by:'Lucia',ago:1},set:{days:56},task:14},
+ {code:'STYLE-2',f:'Status',sheet:{v:'Top sample sent, comments awaited',ago:5},mail:{v:'Top approved with comments',by:'Lucia',ago:4,th:'m6'},set:{status:'Top approved with comments',on:'Us'}},
+ {code:'STYLE-10',f:'Status',sheet:{v:'Shipment sample sent',ago:1},mail:{v:'Still at top sample, one belt test missing',by:'Test lab',ago:1,th:'m18'},set:{stage:4,status:'Belt test result awaited',on:'Test lab'}},
+ {code:'STYLE-9',f:'Status',sheet:{v:'Second fit sent, comments awaited',ago:6},mail:{v:'Second fit rejected, revised fit due',by:'Lucia',ago:1},set:{status:'Second fit rejected, revised fit due',on:'Us'}},
+ {code:'STYLE-20',f:'Status',sheet:{v:'PP sample sent, approval awaited',ago:3},mail:{v:'PP approved, grading awaited',by:'Marta',ago:1,th:'m10'},set:{status:'PP approved, grading awaited',on:'Buyer'}}
+];
+
+const UNLISTED = [
+ {id:'u1',code:'STYLE-30',b:'Buyer 1',desc:'Top, repeat order',qty:'2450',note:'Seen in the repeat order mail. Price isn’t agreed yet.'},
+ {id:'u2',code:'STYLE-31',b:'Buyer 2',desc:'Dress, viscose',qty:'340',note:'Was in the order sheet last week, but the row is gone. Dropped, or deleted by mistake?'}
+];
+
+/* What arrives at each of the next checks in the sample */
+const FEED = [
+ {read:'6 new mails, 2 WhatsApp chats and the order sheet',ev:[
+  {k:'mail',th:{id:'n1',b:'Buyer 1',p:'Lucia',s:'Date for the revised fit, STYLE-9',st:['STYLE-9'],g:'Sampling',ball:'us',who:'Meera',sm:'Lucia asks when the revised fit for the belted dress will be sent. It’s the second rejection, so she wants a firm date.',nx:'Give a firm courier date for the revised fit.',d:'Dear Lucia,\n\nThe revised STYLE-9 fit is in stitching with every comment corrected. It will go by courier the day after tomorrow, and we will share the tracking number the same day.\n\nBest regards,\nMeera'},
+   task:{t:'Give Lucia a firm date for the STYLE-9 fit',who:'Meera',in:22,proof:'Reply in sent mail'}},
+  {k:'code',u:{id:'u3',code:'STYLE-32',b:'Buyer 1',desc:'Shirt, repeat order',qty:'2150',note:'New in today’s mail from Lucia, with a target price.'}}]},
+ {read:'4 new mails, 3 WhatsApp chats and the order sheet',ev:[
+  {k:'vendor',id:'m12',task:8,pf:'Print Mill’s reply with dispatch number 40718',tx:'Print Mill sent the dispatch number for the STYLE-16 fabric'},
+  {k:'conflict',c:{code:'STYLE-14',f:'Status',sheet:{v:'In stitching',ago:1},mail:{v:'In finishing',by:'Arjun',ago:0,th:'m13'},set:{status:'In finishing',on:'Us'}}},
+  {k:'wa',task:{t:'Confirm Buyer 1’s new STYLE-4 quantity in writing',who:'Dev',in:4,crit:1,proof:'Reply in sent mail'},tx:'Found a quantity change mentioned only on WhatsApp'}]},
+ {read:'5 new mails, 1 WhatsApp chat and the order sheet',ev:[
+  {k:'paid',id:'m9',tx:'Buyer 2’s bank copy for US$71,450 arrived and matches invoice A-57'},
+  {k:'sheet',who:'Arjun',tx:'The Buyer 2 tab has no update today, so Arjun was asked to fill it in before leaving'}]}
+];
+</script>
+<script>
+{
+const H = 36e5, KEY = 'chaser-demo-12', $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+
+/* State is one plain object, kept only in the visitor's own browser */
+let S;
+function fresh() {
+  const t0 = new Date(); t0.setHours(11, 30, 0, 0);
+  return {me: S?.me || 'Dev', t0: +t0, h: 0, step: 0, threads: clone(THREADS), tasks: clone(TASKS), unlisted: clone(UNLISTED), conflicts: clone(CONFLICTS),
+    styles: STYLES.map(([code, desc, b, who, qty, days, stage, status, on, ups, more]) => ({code, desc, b, who, qty, days, stage, status, on, ups, ...(more || {})}))};
+}
+const uiFresh = () => ({view: 'styles', sub: 'all', stage: null, buyer: 'All', q: '', mail: 'all', owner: 'Everyone', task: 'all', sheet: false, open: null});
+let ui = uiFresh(), prev = null, tt, msg = null;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const stored = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Math.abs(Date.now() - s.t0) < 14 * H) return s; } catch (e) {} };
+function toast(t, undo) { $('#toast').innerHTML = `<span>${esc(t)}</span>${undo ? '<button class="link" data-a="undo">Undo</button>' : ''}`; $('#toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('#toast').hidden = true, 5000); }
+function act(t, fn) { prev = JSON.stringify(S); fn(); save(); render(); toast(t, true); }
+
+/* Time: hours from the opening moment */
+const at = h => new Date(S.t0 + h * H);
+const clock = h => at(h).toLocaleTimeString('en-GB', {hour: 'numeric', minute: '2-digit', hour12: true});
+const gap = h => { const a = at(h), b = at(S.h); a.setHours(0,0,0,0); b.setHours(0,0,0,0); return Math.round((a - b) / (24 * H)); };
+const span = h => h < 1 ? 'Under an hour' : h < 24 ? plural(Math.round(h), 'hour') : plural(Math.floor(h / 24), 'day');
+const day = d => { const x = at(0); x.setDate(x.getDate() + d); return x.toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}); };
+/* Tasks are shown and counted in whole days, never clock times */
+const nth = n => n + (n > 10 && n < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+const date = h => `${nth(at(h).getDate())} ${at(h).toLocaleDateString('en-GB', {month: 'long'})}`;
+const by = n => 'verdue by ' + plural(n, 'day');
+const due = h => { const g = gap(h); return g < 0 ? 'O' + by(-g) : g === 0 ? 'Due today' : g === 1 ? 'Due tomorrow' : 'Due ' + date(h); };
+
+/* Rules */
+const M = id => S.threads.find(m => m.id === id), T = id => S.tasks.find(t => t.id === +id), Y = c => S.styles.find(s => s.code === c);
+const N = p => PEOPLE[p] ? `${p} (${PEOPLE[p]})` : p;
+const C = m => CONTACTS[m.p] ? `${m.p} (${CONTACTS[m.p] === 'Buyer' ? '' : CONTACTS[m.p] + ', '}${m.b})` : m.p;
+/* Who sees what: the Owner everything, the General Manager everything except the Owner's mail, a department only its own work.
+   sees = tasks and styles, reads = mail. Tasks are also only assigned or changed for people whose mail you may read. */
+const boss = () => ['Owner', 'General Manager'].includes(PEOPLE[S.me]);
+const sees = who => boss() || PEOPLE[who] === PEOPLE[S.me];
+const reads = who => S.me === OWNER || (who !== OWNER && sees(who));
+const merch = b => b === 'Buyer 1' ? 'Meera' : 'Arjun';
+const tasks = () => S.tasks.filter(t => sees(t.who)), threads = () => S.threads.filter(m => reads(m.who));
+const styles = () => { if (boss()) return S.styles; const text = tasks().map(t => t.t).join(' ') + ' ' + threads().flatMap(m => m.st).join(' '), codes = new Set(text.match(/STYLE-\d+/g)); return S.styles.filter(s => sees(s.who) || codes.has(s.code)); };
+const clashes = () => S.conflicts.filter(c => boss() || sees(Y(c.code).who));
+const clash = c => clashes().find(x => x.code === c);
+const scope = () => S.me === OWNER ? 'Sees everything' : boss() ? 'Sees everything except the Owner’s mail' : `Sees only ${({Merchandiser: 'Merchandising', 'Production Head': 'Production'})[PEOPLE[S.me]] || PEOPLE[S.me]} work`;
+const conf = c => S.conflicts.find(x => x.code === c);
+const live = t => t.status !== 'done';
+const late = t => live(t) && !t.status && gap(t.due) < 0;
+const taskOf = m => S.tasks.find(t => t.th === m.id && live(t));
+const chase = m => !['us', 'none'].includes(m.ball) && m.chase != null && m.chase <= S.h;
+const crit = m => !!(m.ball === 'us' && taskOf(m)?.crit);
+/* Who a mail is waiting on, and separately whether it's overdue */
+const group = m => m.ball === 'none' ? 'done' : m.ball === 'us' ? (m.who === S.me ? 'you' : 'team') : m.ball === 'buyer' ? 'buyer' : 'third';
+const over = m => m.ball === 'us' ? !!taskOf(m) && late(taskOf(m)) : chase(m);
+const on = (g, name) => pill(g === 'you' ? 'us' : '', {you: 'On you', team: 'On team', buyer: 'On ', third: 'On third party: '}[g] + (g === 'buyer' || g === 'third' ? name : ''));
+const risk = s => s.stage < 6 && s.days < LEAD[s.stage];
+
+/* Messages: WhatsApp and email when a task is created, when it falls due and each day after. At 2 days overdue it goes to a senior, at 3 days to the owner. */
+const OWNER = 'Dev';
+const senior = p => p === 'Dev' ? null : p === 'Samir' ? 'Dev' : 'Samir';
+const SLOTS = [9.5, 11.5, 13.5, 15.5, 17.5];
+function snap(h) { const d = at(h), x = d.getHours() + d.getMinutes() / 60, n = SLOTS.find(k => k >= x - .001); return h + (n == null ? 24 + SLOTS[0] - x : n - x); }
+const remind = (t, i) => { const d = at(t.due), x = d.getHours() + d.getMinutes() / 60; return t.due + (SLOTS.find(k => k >= x - .001) ?? SLOTS[4]) - x + 24 * i; };
+const made = t => t.made ?? Math.min(0, snap(t.th ? Math.min(M(t.th).at + 1, t.due - 8) : Math.min(t.due - 24, -2)));
+function events(t) {
+  const c = made(t), end = t.status ? t.stop ?? t.closed ?? 0 : S.h, up = senior(t.who), e = [{h: c, k: 'Created', x: `Task created and added to the Google Sheet. ${N(t.who)} was told.`}];
+  if (t.crit && t.who !== 'Dev') e.push({h: c, k: 'Escalated', to: 'Dev', x: `Escalated to ${N('Dev')} at once, because money is at risk.`});
+  for (let i = 0, h = remind(t, 0); h <= end + .001; h = remind(t, ++i)) if (h > c + .001) e.push((i === 2 && up) || (i === 3 && up && up !== OWNER) ? {h, k: 'Escalated', to: i === 2 ? up : OWNER, x: `O${by(i)}. Escalated to ${N(i === 2 ? up : OWNER)}.`} : {h, k: 'Reminder', x: `Reminder sent, ${i ? 'o' + by(i) : 'due today'}.`});
+  (t.sent || []).forEach(h => e.push({h, k: 'Reminder', x: 'Reminder sent by hand.'}));
+  if (!live(t)) e.push({h: t.closed == null ? S.h : t.closed < 0 ? snap(t.closed) : t.closed, k: 'Closed', x: 'Closed in the Google Sheet.'});
+  return e.sort((a, b) => a.h - b.h);
+}
+const raised = t => live(t) && !t.status ? events(t).filter(e => e.k === 'Escalated').pop()?.to : null;
+function close(t, pf) { t.status = 'done'; t.pf = pf; t.stop ??= S.h; t.closed = S.h; const m = t.th && M(t.th); if (m && m.ball === 'us') Object.assign(m, {ball: 'buyer', at: S.h, chase: S.h + 48, nx: `Wait for ${m.p}’s answer.`}); }
+function add(t) { S.tasks.unshift({id: Math.max(...S.tasks.map(x => x.id)) + 1, ...t, made: S.h, due: S.h + t.in}); }
+
+function settle(c, pf) { S.conflicts = S.conflicts.filter(x => x !== c); const t = c.task && T(c.task); if (t && live(t)) { t.status = 'checking'; t.stop = S.h; t.pf = pf; } }
+
+/* The two-hourly check */
+function check() {
+  prev = null;
+  const from = S.h, f = FEED[S.step], out = []; S.h += 2; S.step++;
+  S.tasks.filter(t => t.status === 'checking').forEach(t => {
+    if (t.pf) { close(t, t.pf); out.push(['done', 'Closed', t.t, t.who]); }
+    else { t.status = null; t.stop = null; t.back = 1; out.push(['late', 'Reopened', `${t.t}. No proof was found.`, t.who]); }
+  });
+  f.ev.forEach(e => {
+    if (e.k === 'mail') { S.threads.unshift({...e.th, at: S.h - 1}); add({...e.task, th: e.th.id}); out.push(['us', 'New task', `${e.task.t}, for ${N(e.task.who)}`, e.task.who]); }
+    if (e.k === 'code') { S.unlisted.push(clone(e.u)); out.push(['us', 'New style', `${e.u.code} is in ${e.u.b}’s mail but not in the order sheet`, merch(e.u.b)]); }
+    if (e.k === 'vendor') { const m = M(e.id), t = T(e.task); if (live(t)) close(t, e.pf); Object.assign(m, {ball: 'none', nx: 'Nothing pending.', at: S.h - 1}); m.st.forEach(c => { const s = Y(c); s.status = 'Replacement fabric on the way'; s.ups.unshift([0, 'Replacement fabric dispatched.']); }); out.push(['done', 'Closed', e.tx, t.who]); }
+    if (e.k === 'wa') { add(e.task); out.push(['us', 'New task', `${e.task.t}, for ${N(e.task.who)}. It was only on WhatsApp.`, e.task.who]); }
+    if (e.k === 'conflict' && Y(e.c.code)) { S.conflicts.push(clone(e.c)); out.push(['late', 'Conflict', `${e.c.code}: the sheet says “${e.c.sheet.v.toLowerCase()}”, the mail says “${e.c.mail.v.toLowerCase()}”`, boss() ? S.me : Y(e.c.code).who]); }
+    if (e.k === 'paid') { Object.assign(M(e.id), {ball: 'none', nx: 'Nothing pending.', at: S.h - 1}); out.push(['done', 'Paid', e.tx, M(e.id).who]); }
+    if (e.k === 'sheet') out.push(['them', 'Reminded', e.tx, e.who]);
+  });
+  S.tasks.filter(t => live(t) && !t.status && !t.back).forEach(t => { const e = events(t).filter(e => e.h > from + .001 && e.k !== 'Created' && !(t.made === S.h)).pop();
+    if (e) out.push(['late', e.k === 'Reminder' ? 'Reminded' : 'Escalated', `${t.t}, ${N(t.who)}. ${e.k === 'Reminder' ? e.x.replace('Reminder sent, ', '').replace(/^./, c => c.toUpperCase()) : e.x}`, t.who]); });
+  S.tasks.forEach(t => delete t.back);
+  save(); render();
+  dialog(`<h2>${clock(S.h)} check</h2><ul>${out.filter(o => sees(o[3])).map(([c, l, x]) => `<li><span class="pill ${c}">${l}</span> ${esc(x)}</li>`).join('') || '<li>Nothing new for you in this check.</li>'}</ul><p class="soft">New tasks are on the Google Sheet. Everyone named got a WhatsApp and an email.</p><div class="act"><button class="go" data-a="close">Done</button></div>`);
+}
+function dialog(h) { $('#dlg').innerHTML = h; $('#dlg').showModal(); }
+
+/* Views */
+const pill = (c, l) => `<span class="pill ${c}">${esc(l)}</span>`;
+const row = (id, title, sub, end, body, extra = '') => `<details id="${esc(id)}" ${ui.open === id ? 'open' : ''}><summary data-row="${esc(id)}"><b>${esc(title)}</b><span class="sub">${sub}</span><span class="end">${end}</span>${extra}</summary>${ui.open === id ? `<div class="in">${body}</div>` : ''}</details>`;
+const none = t => `<p class="empty">${t}</p>`;
+
+const SUBS = {all: vAll, conflicts: vConflicts, new: vNew};
+function vStyles() {
+  const tile = (a, v, l, n, on, c = '') => `<button class="${c}" data-a="${a}" data-v="${v}" aria-pressed="${on}"><b>${n}</b>${l}</button>`, all = ui.sub === 'all';
+  $('#funnel').innerHTML = tile('stage', '', 'All', styles().length, all && ui.stage == null)
+    + STAGES.map((l, i) => tile('stage', i, l, styles().filter(s => s.stage === i).length, all && ui.stage === i)).join('')
+    + tile('sub', 'conflicts', 'Conflicts', clashes().length, ui.sub === 'conflicts', clashes().length ? 'late' : '')
+    + tile('sub', 'new', 'Not in sheet', missing().length, ui.sub === 'new', missing().length ? 'late' : '');
+  for (const k in SUBS) $('#p-' + k).hidden = k !== ui.sub;
+  SUBS[ui.sub]();
+}
+function vConflicts() {
+  const val = x => x.days != null ? 'Ships ' + day(x.days) : esc(x.v), ago = d => d ? day(-d) : 'today';
+  $('#l-conflicts').innerHTML = clashes().map(c => { const s = Y(c.code), m = c.mail;
+    return `<article class="conf"><div class="top"><h3>${esc(s.code)}  ${esc(s.desc)}</h3><span class="soft">${c.f} · ${s.b}</span></div>
+    <div class="vs"><div><span class="soft">Order sheet</span><b>${val(c.sheet)}</b><span class="soft">${N(s.who)}, ${ago(c.sheet.ago)}</span></div><div class="m"><span class="soft">Mail</span><b>${val(m)}</b><span class="soft">${PEOPLE[m.by] ? N(m.by) : C({p: m.by, b: s.b})}, ${ago(m.ago)}</span></div></div>
+    <div class="act"><button class="go" data-a="usemail" data-id="${esc(c.code)}">Update sheet from mail</button><button data-a="keep" data-id="${esc(c.code)}">Keep sheet</button>${m.th && reads(M(m.th).who) ? `<button class="link" data-a="go" data-v="mail" data-id="${m.th}">See the mail</button>` : ''}</div></article>`; }).join('') || none(boss() || sees('Meera') ? 'The order sheet and the mail agree on every style.' : 'Nothing here for your department.');
+}
+function vAll() {
+  const bs = ['All', ...new Set(styles().map(s => s.b))], q = ui.q.toLowerCase();
+  $('#buyers').innerHTML = bs.map(b => `<button data-a="buyer" data-v="${esc(b)}" aria-pressed="${ui.buyer === b}">${b === 'All' ? 'All buyers' : esc(b)}</button>`).join('');
+  $('#l-styles').innerHTML = styles().filter(s => (ui.stage == null || s.stage === ui.stage) && (ui.buyer === 'All' || s.b === ui.buyer) && (s.code + ' ' + s.desc).toLowerCase().includes(q))
+    .sort((a, b) => !!clash(b.code) - !!clash(a.code) || (a.stage === 6) - (b.stage === 6) || a.days - b.days)
+    .map(s => { const ms = threads().filter(m => m.st.includes(s.code) && m.ball !== 'none');
+      return row('s' + s.code, s.code + '  ' + s.desc, s.stage === 6 ? 'Shipped' : s.status.toLowerCase().includes(STAGES[s.stage].toLowerCase()) ? esc(s.status) : STAGES[s.stage] + ': ' + esc(/^PP/.test(s.status) ? s.status : s.status.charAt(0).toLowerCase() + s.status.slice(1)),
+        (s.stage === 6 ? pill('done', 'Shipped') : clash(s.code) ? pill('late', 'Conflict') : s.on === 'Us' ? on(s.who === S.me ? 'you' : 'team') : s.on === 'Buyer' ? on('buyer', s.b) : on('third', s.on)) + `<span>${s.stage === 6 ? day(s.days) : `<span ${risk(s) ? 'style="color:var(--late)"' : ''}>Ships ${day(s.days)}</span>`}</span>`,
+        `<p class="soft">${s.b} · ${(+s.qty).toLocaleString('en-US')} pieces · ${N(s.who)}</p>${clash(s.code) ? '<p>The order sheet and the latest mail don’t match.</p>' : ''}${risk(s) ? `<p>${plural(s.days, 'day')} left. This stage usually needs ${LEAD[s.stage]}.</p>` : ''}${s.ups.slice(0, 2).map(u => `<p><span class="soft">${u[0] ? day(-u[0]) : 'Today'}</span> ${esc(u[1])}</p>`).join('')}
+        ${clash(s.code) || ms.length ? `<div class="act">${clash(s.code) ? `<button class="go" data-a="sub" data-v="conflicts">See the conflict</button>` : ''}${ms.map(m => `<button class="link" data-a="go" data-v="mail" data-id="${m.id}">${esc(m.s)}</button>`).join('')}</div>` : ''}`,
+        `<span class="steps" aria-hidden="true">${STAGES.map((l, i) => `<i class="${i < s.stage || s.stage === 6 ? 'p' : i === s.stage ? 'c' : ''}"></i>`).join('')}</span>`); }).join('') || none('No styles match.');
+}
+
+const MF = {all: ['All', m => m.ball !== 'none'], you: ['Waiting on you'], team: ['Waiting on the team'], buyer: ['Waiting on the buyer'], third: ['Waiting on a third party'], late: ['Overdue', over], done: ['Closed']};
+const inMail = k => threads().filter(MF[k][1] || (m => group(m) === k));
+function vMail() {
+  $('#mstats').innerHTML = Object.keys(MF).map(k => `<button class="${k}" data-a="mail" data-v="${k}" aria-pressed="${ui.mail === k}"><b>${inMail(k).length}</b>${MF[k][0]}</button>`).join('');
+  const rank = m => crit(m) ? 0 : (over(m) ? 1 : 5) + ['you', 'team', 'buyer', 'third'].indexOf(group(m));
+  $('#l-mail').innerHTML = inMail(ui.mail).sort((a, b) => rank(a) - rank(b) || a.at - b.at).map(m => { const g = group(m);
+    return row(m.id, m.s, esc(m.nx), `<span class="pills">${crit(m) ? pill('late', 'Urgent') : over(m) ? pill('late', 'Overdue') : ''}${g === 'done' ? pill('done', 'Closed') : on(g, g === 'buyer' ? m.b : m.p)}</span><span>${N(m.who)} · ${span(S.h - m.at).toLowerCase()}</span>`,
+      `<p>${esc(m.sm)}</p>${g === 'done' ? '' : `<label class="soft">Reply to ${esc(C(m))}, ready to check<textarea id="d-${m.id}" data-d="${m.id}">${esc(m.d)}</textarea></label><div class="act"><button class="go" data-a="send" data-id="${m.id}">Approve reply</button><button data-a="shut" data-id="${m.id}">Mark closed</button>${taskOf(m) ? !sees(taskOf(m).who) ? '' : `<button class="link" data-a="totask" data-id="${taskOf(m).id}">See ${taskOf(m).who}’s task</button>` : `<button data-a="newtask" data-id="${m.id}">Create task</button>`}</div>`}`); }).join('') || none('Nothing here right now.');
+}
+
+const SHEET = 'sample-sheet.xlsx'; /* the sample workbook in this folder; empty hides the link */
+const TF = {all: ['All', live], late: ['Overdue', late], up: ['Escalated', t => !!raised(t)], wait: ['Checking proof', t => t.status === 'checking'], third: ['Waiting on a third party', t => t.status === 'blocked'], done: ['Closed', t => !live(t)]};
+function vTasks() {
+  const people = Object.keys(PEOPLE).filter(sees), base = tasks().filter(t => ui.owner === 'Everyone' || t.who === ui.owner);
+  $('#tstats').innerHTML = Object.entries(TF).map(([k, [l, f]]) => `<button class="${k === 'up' ? 'late' : k}" data-a="task" data-v="${k}" aria-pressed="${ui.task === k}"><b>${base.filter(f).length}</b>${l}</button>`).join('');
+  $('#owner').innerHTML = ['Everyone', ...people].map(p => `<option value="${p}" ${p === ui.owner ? 'selected' : ''}>${N(p)}</option>`).join('');
+  $('#owner').hidden = people.length < 2;
+  $('#tview').innerHTML = [['', 'List'], ['1', 'Google Sheet']].map(([v, l]) => `<button data-a="sheet" data-v="${v}" aria-pressed="${!!v === ui.sheet}">${l}</button>`).join('');
+  const rk = t => !live(t) ? 5 : t.crit ? 0 : late(t) ? 1 : t.status === 'checking' ? 2 : t.status ? 4 : 3;
+  const list = base.filter(TF[ui.task][1]).sort((a, b) => rk(a) - rk(b) || a.due - b.due);
+  const state = t => !live(t) ? 'Closed' : t.status === 'checking' ? 'Checking proof' : t.status ? 'Waiting on ' + t.on : late(t) ? due(t.due) : 'Open';
+  $('#l-tasks').innerHTML = !list.length ? none('No tasks here right now.') : ui.sheet ? `${SHEET && boss() ? `<p><a class="out" href="${SHEET}" download>Download the sample sheet (Excel)</a></p>` : ''}<div class="sheet"><table><thead><tr>${['No.', 'Task', 'Assigned to', 'Due', 'Status', 'Reminders', 'Escalated to', 'From'].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${[...list].sort((a, b) => a.id - b.id).map(t => { const e = events(t);
+      return `<tr><td>${t.id}</td><td>${esc(t.t)}</td><td>${N(t.who)}</td><td>${date(t.due)}</td><td class="${late(t) ? 'red' : ''}">${esc(state(t))}</td><td>${e.filter(x => x.k === 'Reminder').length}</td><td>${raised(t) ? N(raised(t)) : ''}</td><td>${t.th ? reads(M(t.th).who) ? 'Mail: ' + esc(M(t.th).s) : 'Owner’s mail, private' : esc(t.src || 'Added by hand')}</td></tr>`; }).join('')}</tbody></table></div>`
+  : list.map(t => row('t' + t.id, t.t, N(t.who), `<span class="pills">${raised(t) ? pill('late', 'Escalated') : ''}${!live(t) ? pill('done', 'Closed') : t.status === 'checking' ? pill('us', 'Checking proof') : t.status ? on('third', t.on) : pill(late(t) || t.crit ? 'late' : '', due(t.due))}</span>`,
+      `<p><span class="soft">${t.pf ? 'Proof:' : 'Closes with:'}</span> ${esc(t.pf || t.proof)}</p>${t.status === 'checking' && !t.pf ? '<p>The next check will look for proof.</p>' : ''}
+      <ul class="ev">${events(t).map(e => `<li><time>${date(e.h)}</time><span>${esc(e.x)}</span></li>`).join('')}</ul><p class="soft">Each message goes by WhatsApp and email.</p>
+      ${live(t) && reads(t.who) ? `<div class="act">${t.status === 'checking' ? '' : `<button class="go" data-a="done" data-id="${t.id}">Mark done</button>`}<button data-a="remind" data-id="${t.id}">Remind ${t.who}</button>${t.th && reads(M(t.th).who) ? `<button class="link" data-a="go" data-v="mail" data-id="${t.th}">See the mail</button>` : ''}</div>` : ''}`)).join('');
+}
+
+const missing = () => S.unlisted.filter(u => !u.done && (boss() || sees(merch(u.b))));
+function vNew() {
+  $('#l-new').innerHTML = missing().map(u => `<div class="plain"><div><b>${esc(u.code)}  ${esc(u.desc)}</b><p class="soft">${esc(u.note)}</p></div><div class="act"><button class="go" data-a="add" data-id="${u.id}">Add to sheet</button><button data-a="skip" data-id="${u.id}">Ignore</button></div></div>`).join('') || none(boss() || sees('Meera') ? 'Every style in buyer mail is in the order sheet.' : 'Nothing here for your department.');
+}
+
+const VIEWS = {styles: ['Styles', vStyles, () => styles().length], mail: ['Mail', vMail, () => inMail('all').length], tasks: ['Tasks', vTasks, () => tasks().filter(live).length]};
+function render() {
+  const end = S.step >= FEED.length;
+  $('#me').innerHTML = Object.keys(PEOPLE).map(p => `<option value="${p}" ${p === S.me ? 'selected' : ''}>${N(p)}</option>`).join('');
+  $('#scope').textContent = scope();
+  $('#last').textContent = 'Last checked ' + clock(S.h); $('#run').textContent = end ? 'Start the day again' : `Run the ${clock(S.h + 2)} check`; $('#run').dataset.a = end ? 'reset' : 'run';
+  $('#nav').innerHTML = Object.entries(VIEWS).map(([k, [l, , n]]) => `<a href="#${k}" ${k === ui.view ? 'aria-current="page"' : ''}>${l}<span>${n() || ''}</span></a>`).join('');
+  for (const k in VIEWS) $('#v-' + k).hidden = k !== ui.view;
+  VIEWS[ui.view][1]();
+}
+function show(v, id) { ui.view = v; ui.open = id || null; if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v); render(); if (!id) return; document.getElementById(id)?.scrollIntoView({block: 'nearest'}); }
+
+const A = {
+  run: check,
+  reset: () => { S = fresh(); const v = ui.view; ui = {...uiFresh(), view: v}; $('#q').value = ''; save(); render(); toast('Back to 11:30 am.'); },
+  undo: () => { if (prev) { S = JSON.parse(prev); prev = null; save(); render(); $('#toast').hidden = true; } },
+  close: () => $('#dlg').close(),
+  stage: d => { ui.stage = d.v === '' || (ui.sub === 'all' && ui.stage === +d.v) ? null : +d.v; ui.sub = 'all'; ui.open = null; render(); }, buyer: d => { ui.buyer = d.v; render(); }, mail: d => { ui.mail = d.v; ui.open = null; render(); }, task: d => { ui.task = d.v; ui.open = null; render(); }, sheet: d => { ui.sheet = !!d.v; render(); },
+  totask: d => { Object.assign(ui, {task: 'all', owner: 'Everyone', sheet: false}); show('tasks', 't' + d.id); },
+  newtask: d => { const m = d.id && M(d.id), who = m ? m.who : S.me;
+    dialog(`<h2>New task</h2><form id="nt" data-th="${m ? m.id : ''}"><label>Task<input id="nt-t" required maxlength="140" value="${esc(m ? m.nx.replace(/\.$/, '') : '')}"></label><label>Assign to<select id="nt-w" class="field">${Object.keys(PEOPLE).filter(reads).map(p => `<option value="${p}" ${p === who ? 'selected' : ''}>${N(p)}</option>`).join('')}</select></label><label>Due<select id="nt-d" class="field"><option value="6">Today</option><option value="24" selected>Tomorrow</option><option value="72">In 3 days</option></select></label><p class="soft">It’s added to the Google Sheet, and they get a WhatsApp and an email. In this demo nothing is sent.</p><div class="act"><button class="go">Create task</button><button type="button" data-a="close">Cancel</button></div></form>`); },
+  go: d => { ui.mail = group(M(d.id)) === 'done' ? 'done' : 'all'; show('mail', d.id); },
+  send: d => { const m = M(d.id); act(`Reply to ${m.p} approved. Nothing is really sent in this demo.`, () => { const t = taskOf(m); m.at = S.h; ui.open = null;
+    if (m.ball === 'us') { m.ball = 'buyer'; m.chase = S.h + 48; m.nx = `Wait for ${m.p}’s answer.`; if (t) { t.status = 'checking'; t.stop = S.h; t.pf = `Mail to ${m.p}, sent today`; } } else m.chase = S.h + 24; }); },
+  shut: d => act('Closed.', () => { const m = M(d.id), t = taskOf(m); m.ball = 'none'; m.nx = 'Nothing pending.'; ui.open = null; if (t) { t.status = 'done'; t.stop = t.closed = S.h; t.pf = 'Closed by hand'; } }),
+  done: d => act('Marked done. The next check looks for proof.', () => { const t = T(d.id); t.status = 'checking'; t.stop = S.h; t.pf = null; }),
+  remind: d => { const t = T(d.id); msg = t; dialog(`<h2>Remind ${N(t.who)}</h2><textarea id="msg" aria-label="Message">${esc(`Hi ${t.who}, this is waiting for you:\n\n${t.t}\n\nPlease reply “done”, or send a new date.`)}</textarea><p class="soft" style="margin-top:8px">Goes by WhatsApp and email. In this demo nothing is sent.</p><div class="act"><button class="go" data-a="sent">Send reminder</button><button data-a="close">Cancel</button></div>`); },
+  sent: () => { $('#dlg').close(); act(`Reminder to ${msg.who} shown as sent.`, () => (T(msg.id).sent ??= []).push(S.h)); },
+  sub: d => { ui.sub = d.v; ui.open = null; render(); },
+  usemail: d => act(`${d.id} updated from the mail.`, () => { const c = conf(d.id), s = Y(d.id); Object.assign(s, c.set); s.ups.unshift([0, `${c.f} updated from the mail.`]); settle(c, 'New date in the order sheet'); }),
+  keep: d => act(`Kept the sheet for ${d.id}.`, () => settle(conf(d.id), 'Sheet date confirmed')),
+  add: d => { const u = S.unlisted.find(x => x.id === d.id); act(`${u.code} added.`, () => { u.done = 1; S.styles.push({code: u.code, desc: u.desc, b: u.b, who: merch(u.b), qty: +u.qty, days: 80, stage: 0, status: 'New from buyer mail', on: 'Us', ups: [[0, 'Added from buyer mail.']]}); }); },
+  skip: d => act('Ignored.', () => S.unlisted.find(x => x.id === d.id).done = 1)
+};
+document.addEventListener('click', e => {
+  const r = e.target.closest('[data-row]'); if (r) { e.preventDefault(); const id = r.dataset.row; ui.open = ui.open === id ? null : id; VIEWS[ui.view][1](); document.querySelector(`[data-row="${CSS.escape(id)}"]`)?.focus({preventScroll: true}); return; }
+  const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a](b.dataset);
+});
+document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id !== 'nt') return;
+  const t = $('#nt-t').value.trim(), who = $('#nt-w').value, th = e.target.dataset.th || undefined; if (!t) return; const h = +$('#nt-d').value; $('#dlg').close();
+  Object.assign(ui, {task: 'all', owner: 'Everyone', view: 'tasks'}); history.replaceState(null, '', '#tasks');
+  act(`Task created. WhatsApp and email to ${who} shown as sent.`, () => { add({t, who, th, in: h, proof: 'A reply with the result'}); ui.open = 't' + S.tasks[0].id; });
+  document.getElementById(ui.open)?.scrollIntoView({block: 'nearest'}); });
+document.addEventListener('input', e => { const x = e.target; if (x.dataset.d) { M(x.dataset.d).d = x.value; save(); } if (x.id === 'q') { ui.q = x.value.trim(); vStyles(); } });
+$('#owner').addEventListener('change', e => { ui.owner = e.target.value; ui.open = null; render(); });
+$('#me').addEventListener('change', e => { S.me = e.target.value; prev = null; $('#toast').hidden = true; ui = {...uiFresh(), view: ui.view}; $('#q').value = ''; save(); render(); });
+addEventListener('hashchange', () => { const v = location.hash.slice(1); if (VIEWS[v]) show(v); });
+function start(d) { S = d?.S || stored() || fresh(); if (d?.ui) ui = {...uiFresh(), ...d.ui}; const v = location.hash.slice(1); if (VIEWS[v]) ui.view = v; $('#q').value = ui.q; render(); }
+const hot = window.claude?.hot; hot?.snapshot?.(() => ({S, ui}));
+hot?.ready ? hot.ready(start) : start(hot?.data);
+}
+</script>
+</body>
+</html>
